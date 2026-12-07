@@ -346,6 +346,8 @@ OPS["macro.gather"] = function(args)
   -- stone: boulders first (owner's advice 2026-12-07: one rock gives dozens of stone, far faster than an ore patch)
   local types = item == "wood" and {{"tree"}} or item == "stone" and {{"simple-entity"}, {"resource"}}
     or {{"resource"}, {"simple-entity"}}
+  -- 0.8.3: rocks_only (the server's idle autopilot) never hand-mines an ore patch
+  if args.rocks_only then types = {{"simple-entity"}} end
   local job = new_macro("macro.gather", p, {item = item, count = n, near = near, types = types}, args.timeout_ticks)
   job.base = have(p, item)
   job.black = {}
@@ -462,7 +464,7 @@ OPS["macro.craft"] = function(args)
   if not r.enabled then U.fail("RECIPE_LOCKED", name .. " is not researched") end
   if E.hand_craftable(p, r) == false then U.fail("CANNOT_CRAFT", name .. " cannot be crafted by hand") end
   local n = count_arg(args.count, 1000)
-  local job = new_macro("macro.craft", p, {recipe = name, count = n}, args.timeout_ticks)
+  local job = new_macro("macro.craft", p, {recipe = name, count = n, parallel = true}, args.timeout_ticks)
   job.result = {crafted = 0, missing = {}}
   local plan, missing = plan_craft(p, r, n)
   if next(missing) then

@@ -53,7 +53,37 @@ R["research.get"] = function(args)
     current = {name = cur.name, level = cur.level, progress = U.round(force.research_progress, 4),
                units = cur.research_unit_count}
   end
-  return {current = current, queue = queue, researched = researched, total = total}
+  -- 0.8.3 (live 2026-12-07: the lead queued automation/logistics again and again, refused each time):
+  -- what can be started now. Space Age opens its first technologies by a trigger (craft / build /
+  -- mine ...), not by labs; a trigger technology cannot be queued, its condition must be met in play.
+  local available = {}
+  for name, t in pairs(force.technologies) do
+    if not t.researched and t.enabled then
+      local ready = true
+      for _, pre in pairs(t.prerequisites) do
+        if not pre.researched then ready = false break end
+      end
+      if ready then
+        local a = {name = name}
+        local okt, trig = pcall(function() return t.prototype.research_trigger end)
+        if okt and trig then
+          a.trigger = {type = trig.type, item = trig.item and (type(trig.item) == "table" and trig.item.name or trig.item),
+                       entity = trig.entity and (type(trig.entity) == "table" and trig.entity.name or trig.entity),
+                       count = trig.count}
+          a.how = "trigger: meet the condition in play (cannot be queued)"
+        else
+          local ing = {}
+          for _, i in ipairs(t.research_unit_ingredients or {}) do ing[#ing + 1] = i.name end
+          a.units, a.packs = t.research_unit_count, ing
+          a.how = "labs: queue with research.set"
+        end
+        available[#available + 1] = a
+      end
+    end
+  end
+  table.sort(available, function(x, y) return x.name < y.name end)
+  while #available > 25 do table.remove(available) end
+  return {current = current, queue = queue, researched = researched, total = total, available = available}
 end
 
 ---------------------------------------------------------------- flows.get

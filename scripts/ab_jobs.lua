@@ -67,10 +67,12 @@ end
 -- Create a job; walk/mine cancel any other active walk/mine of the same player.
 function M.create(kind, p, params)
   local s = st.get()
-  if params and params.macro then
-    -- one macro per player: a new macro supersedes the running one (and its child job)
+  if params and params.macro and not params.parallel then
+    -- one macro per player: a new macro supersedes the running one (and its child job).
+    -- 0.8.3: hand crafting runs from the backpack in parallel (owner 2026-12-07): a craft macro
+    -- neither supersedes nor is superseded.
     for _, job in pairs(s.jobs) do
-      if ACTIVE[job.state] and job.player_index == p.index and job.macro then
+      if ACTIVE[job.state] and job.player_index == p.index and job.macro and not job.parallel then
         finish(job, "cancelled", "superseded")
       end
     end
@@ -92,6 +94,7 @@ function M.create(kind, p, params)
     job.macro = true
     params.macro = nil
   end
+  if kind == "craft" or (params and params.parallel) then job.parallel = true end
   s.jobs[job.id] = job
   st.push_event("job.started", {job = job.id, kind = kind})
   prune()
@@ -111,6 +114,10 @@ function M.view(job)
     started_tick = job.started_tick, ended_tick = job.ended_tick, progress = job.progress,
   }
   if job.parent then v.parent = job.parent end
+  -- 0.8.3: whose character runs it (the server's idle autopilot lists jobs per player)
+  local pl = job.player_index and game.get_player(job.player_index)
+  if pl then v.player = pl.name end
+  if job.parallel then v.parallel = true end
   if job.macro then
     v.summary_ru = job.summary_ru
     v.steps = job.steps
@@ -316,7 +323,19 @@ function handlers.mine(job, p, tick)
   local progress = p.character_mining_progress or 0
   job.progress.mining_progress = U.round(progress, 3)
   if e.type == "resource" then job.progress.amount = e.amount end
-  if stuck_check(job, (job.mined or 0) + progress, tick) then return finish(job, "stuck", "STUCK") end
+  if e.type == "resource" then
+    if stuck_check(job, (job.mined or 0) + progress, tick) then return finish(job, "stuck", "STUCK") end
+  else
+    -- 0.8.3: a rock or tree yields only when it breaks and its swing is not reported as
+    -- character_mining_progress, so the progress check called boulders STUCK mid-swing (live
+    -- 2026-12-07: "подолбил и всё"). Allow twice its full hand-mining time instead.
+    if not job.swing_limit then
+      local ok, mt = pcall(function() return e.prototype.mineable_properties.mining_time end)
+      job.swing_limit = math.min(3600, math.ceil((ok and mt or 2) / 0.5 * 60) * 2 + 120)
+      job.swing_from = tick
+    end
+    if tick - job.swing_from > job.swing_limit then return finish(job, "stuck", "STUCK") end
+  end
   select_target(p, e)
   p.mining_state = {mining = true, position = e.position}
 end

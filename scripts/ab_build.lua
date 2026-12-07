@@ -28,8 +28,45 @@ function B.diagnosis(p, place, pos, dir)
     parts[#parts + 1] = "minable_resources_in_area=" .. n
     if n == 0 and ok_place and placeable then return "NO_RESOURCES", table.concat(parts, ", ") end
   end
-  if ok_place and not placeable then return "BLOCKED", table.concat(parts, ", ") end
+  if ok_place and not placeable then
+    -- 0.8.3 (live 2026-12-07: the builder guessed shore tiles one by one): for an offshore pump
+    -- name the nearest spots where the engine would place it. Map read only.
+    if place.type == "offshore-pump" then
+      local near = B.nearest_spots(p, place, pos, 12, 3)
+      parts[#parts + 1] = #near > 0 and ("try: " .. table.concat(near, "; ")) or "no shore spot within 12 tiles"
+    end
+    return "BLOCKED", table.concat(parts, ", ")
+  end
   return "CANNOT_BUILD", table.concat(parts, ", ")
+end
+
+-- Up to `want` nearest positions within `radius` of `pos` where `place` passes can_place_entity,
+-- as "(x,y) dir" strings, any of the four directions.
+local DIRS = {{"north", defines.direction.north}, {"east", defines.direction.east},
+              {"south", defines.direction.south}, {"west", defines.direction.west}}
+function B.nearest_spots(p, place, pos, radius, want)
+  local surf, found = p.surface, {}
+  for dx = -radius, radius do
+    for dy = -radius, radius do
+      local c = {x = pos.x + dx, y = pos.y + dy}
+      for _, d in ipairs(DIRS) do
+        local sp = U.snap(c, place.tile_width, place.tile_height, d[2])
+        local ok, can = pcall(surf.can_place_entity, {name = place.name, position = sp, direction = d[2],
+          force = p.force, build_check_type = defines.build_check_type.manual})
+        if ok and can then
+          found[#found + 1] = {d2 = (sp.x - pos.x) ^ 2 + (sp.y - pos.y) ^ 2,
+                               s = string.format("(%g,%g) %s", sp.x, sp.y, d[1])}
+        end
+      end
+    end
+  end
+  table.sort(found, function(a, b) return a.d2 < b.d2 end)
+  local out, seen = {}, {}
+  for _, f in ipairs(found) do
+    if not seen[f.s] then seen[f.s] = true; out[#out + 1] = f.s end
+    if #out >= want then break end
+  end
+  return out
 end
 
 -- Entity prototype placed by `item` (or U.fail).

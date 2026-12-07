@@ -309,6 +309,8 @@ W["research.set"] = function(args)
       rejected[#rejected + 1] = {name = tostring(name), reason = "unknown"}
     elseif t.researched then
       rejected[#rejected + 1] = {name = name, reason = "already researched"}
+    elseif (function() local ok, tr = pcall(function() return t.prototype.research_trigger end); return ok and tr end)() then
+      rejected[#rejected + 1] = {name = name, reason = "trigger technology: opens by meeting its condition in play (see research.get available)"}
     else
       list[#list + 1] = name
     end
@@ -321,7 +323,7 @@ W["research.set"] = function(args)
   local inq = {}
   for _, n in ipairs(queue) do inq[n] = true end
   for _, n in ipairs(list) do
-    if not inq[n] then rejected[#rejected + 1] = {name = n, reason = "refused by the game (prerequisites/disabled)"} end
+    if not inq[n] then rejected[#rejected + 1] = {name = n, reason = "refused by the game: prerequisites not researched or disabled (see research.get available)"} end
   end
   st.push_event("research.set", {queue = queue})
   return {queue = queue, rejected = rejected, current = force.current_research and force.current_research.name or nil}
