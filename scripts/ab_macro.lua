@@ -343,7 +343,9 @@ OPS["macro.gather"] = function(args)
   if type(item) ~= "string" or not prototypes.item[item] then U.fail("BAD_ARGS", "unknown item: " .. tostring(item)) end
   local n = count_arg(args.count, 5000)
   local near = args.near ~= nil and U.pos(args.near, "near") or nil
-  local types = item == "wood" and {{"tree"}} or {{"resource"}, {"simple-entity"}}
+  -- stone: boulders first (owner's advice 2026-12-07: one rock gives dozens of stone, far faster than an ore patch)
+  local types = item == "wood" and {{"tree"}} or item == "stone" and {{"simple-entity"}, {"resource"}}
+    or {{"resource"}, {"simple-entity"}}
   local job = new_macro("macro.gather", p, {item = item, count = n, near = near, types = types}, args.timeout_ticks)
   job.base = have(p, item)
   job.black = {}
