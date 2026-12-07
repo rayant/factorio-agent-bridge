@@ -324,6 +324,9 @@ OPS["job.status"] = function(args)
   return {jobs = out}
 end
 
+-- 0.8.3: the server's lines for the in-game "Агенты" panel (display only)
+OPS["ui.tasks"] = function(args) return require("scripts.ab_ui").set(args) end
+
 OPS["job.cancel"] = function(args)
   return jobs.view(jobs.cancel(math.floor(tonumber(args.job) or -1)))
 end

@@ -9,6 +9,7 @@ local jobs = require("scripts.ab_jobs")
 local OPS = require("scripts.ab_ops")
 local watch = require("scripts.ab_watch")
 local ac = require("scripts.ab_anticheat")
+local ui = require("scripts.ab_ui")
 
 local function reply(cmd, out)
   local json = helpers.table_to_json(out)
@@ -73,6 +74,13 @@ script.on_event(defines.events.on_tick, function(event)
   if not ok then st.push_event("error", {where = "on_tick", msg = tostring(err)}) end
   local aok, aerr = pcall(ac.on_tick, event.tick)
   if not aok then st.push_event("error", {where = "anticheat", msg = tostring(aerr)}) end
+end)
+
+-- 0.8.3: the "Агенты" panel under the minimap, refreshed once a second
+script.on_nth_tick(60, function()
+  if not storage.ab then return end
+  local ok, err = pcall(ui.on_second)
+  if not ok then st.push_event("error", {where = "ui", msg = tostring(err)}) end
 end)
 
 script.on_event(defines.events.on_player_mined_item, function(event)

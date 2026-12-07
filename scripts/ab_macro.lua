@@ -240,7 +240,8 @@ local function find_target(job, p)
     for _, r in ipairs(GATHER_RADII) do
       local cands = {}
       for _, e in ipairs(p.surface.find_entities_filtered{position = center, radius = r, type = types}) do
-        if e.valid and not job.black[key(e.position)] and yields(job, e, prm.item) then
+        local ok_e = prm.salvage and e.name:sub(1, 10) == "crash-site" or (not prm.salvage and yields(job, e, prm.item))
+        if e.valid and not job.black[key(e.position)] and ok_e then
           cands[#cands + 1] = {e = e, d = U.dist(e.position, me)}
         end
       end
@@ -348,7 +349,12 @@ OPS["macro.gather"] = function(args)
     or {{"resource"}, {"simple-entity"}}
   -- 0.8.3: rocks_only (the server's idle autopilot) never hand-mines an ore patch
   if args.rocks_only then types = {{"simple-entity"}} end
-  local job = new_macro("macro.gather", p, {item = item, count = n, near = near, types = types}, args.timeout_ticks)
+  -- 0.8.3 (owner 2026-12-07: «разбирай корабль»): salvage the crash-site wreck; any of its pieces,
+  -- progress counted in `item` (iron-plate)
+  local salvage = args.salvage == true
+  if salvage then types = {{"simple-entity-with-owner", "container"}} end
+  local job = new_macro("macro.gather", p, {item = item, count = n, near = near, types = types, salvage = salvage},
+    args.timeout_ticks)
   job.base = have(p, item)
   job.black = {}
   job.yield_cache = {}
