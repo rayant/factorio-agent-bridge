@@ -1,0 +1,25 @@
+---------------------------------------------------------------------------------------------------
+Version: 0.8.3
+Date: 2026-12-07
+  Features:
+    - In-game "Agents" panel under the minimap: what the character is doing now, its crafting queue and the lines the room server sends (ui.tasks).
+    - Hand crafting runs in parallel: a craft job no longer blocks walking, mining and building.
+    - gather can salvage the crashed ship (salvage) and take stone from boulders only (rocks_only).
+    - research.get lists the technologies available now, with how each one is unlocked (labs or a trigger).
+    - A refused offshore pump names the nearest shore spots where it fits.
+  Bugfixes:
+    - Boulders and trees are mined to the end instead of being reported as stuck mid-swing.
+    - research.set explains why a trigger technology cannot be queued.
+    - The panel module is loaded at control.lua parse time (require inside an op handler raised an error).
+---------------------------------------------------------------------------------------------------
+Version: 0.8.2
+Date: 2026-12-07
+  Changes:
+    - gather takes stone from boulders first.
+  Bugfixes:
+    - ping reports the right mod version.
+---------------------------------------------------------------------------------------------------
+Version: 0.8.1
+Date: 2026-12-07
+  Info:
+    - First public release: the /ab <json> RCON command, tick-driven character actions, an event buffer and anti-cheat (cheat commands, editor and god mode are detected). No item spawning, no teleport, no create_entity.

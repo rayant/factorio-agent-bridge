@@ -2,12 +2,13 @@
   "name": "agent-bridge",
   "version": "0.8.3",
   "title": "Agent Bridge",
-  "author": "factorio-agents",
+  "author": "rayant",
   "factorio_version": "2.1",
   "dependencies": [
     "base",
     "space-age"
   ],
   "description": "RCON bridge for AI agents: the /ab <json> command, tick-driven character actions, an event buffer and anti-cheat (detects cheat commands, editor and god mode). No item spawning, no teleport, no create_entity.",
-  "homepage": "https://github.com/rayant/factorio-agent-bridge"
+  "homepage": "https://github.com/rayant/factorio-agent-bridge",
+  "contact": "https://github.com/rayant/factorio-agent-bridge/issues"
 }
