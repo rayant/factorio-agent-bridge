@@ -331,8 +331,20 @@ function handlers.mine(job, p, tick)
     -- 2026-12-07: "подолбил и всё"). Allow twice its full hand-mining time instead.
     if not job.swing_limit then
       local ok, mt = pcall(function() return e.prototype.mineable_properties.mining_time end)
-      job.swing_limit = math.min(3600, math.ceil((ok and mt or 2) / 0.5 * 60) * 2 + 120)
+      job.swing_time = math.ceil((ok and mt or 2) / 0.5 * 60)  -- hand mining speed 0.5
+      job.swing_limit = math.min(3600, job.swing_time * 2 + 120)
       job.swing_from = tick
+    end
+    -- 0.8.4 (live 2026-12-08, multiplayer host): the scripted swing never lands on a building there
+    -- (the selection follows the host's real cursor), so the job was STUCK and a backwards inserter
+    -- could not be taken down. Once a full hand-mining time has passed in reach, mine it the way a
+    -- player does: LuaPlayer.mine_entity moves its items into the inventory and raises the usual events.
+    if tick - job.swing_from >= job.swing_time + 30 then
+      local okm, mined = pcall(function() return p.mine_entity(e) end)
+      if okm and mined then
+        if (job.mined or 0) == 0 then job.mined = 1 end
+        return finish(job, "done", "mined")
+      end
     end
     if tick - job.swing_from > job.swing_limit then return finish(job, "stuck", "STUCK") end
   end

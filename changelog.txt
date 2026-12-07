@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.8.4
+Date: 2026-12-08
+  Bugfixes:
+    - In a multiplayer game the character can take down buildings, boulders and trees again: after a full hand-mining time in reach it mines the entity as a player does (items go to the inventory).
+---------------------------------------------------------------------------------------------------
 Version: 0.8.3
 Date: 2026-12-07
   Features:
