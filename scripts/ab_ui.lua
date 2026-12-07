@@ -93,7 +93,13 @@ end
 
 function M.on_second()
   for _, p in pairs(game.connected_players) do
-    if p.character then pcall(render, p) end
+    if p.character then
+      local ok, err = pcall(render, p)
+      if not ok and not M.err_logged then
+        M.err_logged = true  -- once per session: a broken panel must not flood the event ring
+        st.push_event("error", {where = "ui.render", msg = tostring(err)})
+      end
+    end
   end
 end
 
@@ -107,7 +113,7 @@ function M.set(args)
     lines[#lines + 1] = clip(l)
   end
   ui_store()[p.name] = {lines = lines, tick = game.tick}
-  pcall(render, p)
+  render(p)
   return {lines = #lines}
 end
 

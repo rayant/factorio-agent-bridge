@@ -1,6 +1,7 @@
 -- Op handlers for the /ab command. Each handler gets (args, cmd) and returns a
 -- JSON-serialisable result or raises via U.fail(code, msg).
 -- Hard rule: no create_entity, no item spawning, no teleport.
+local ui = require("scripts.ab_ui")
 local st = require("scripts.ab_state")
 local U = require("scripts.ab_util")
 local jobs = require("scripts.ab_jobs")
@@ -325,7 +326,7 @@ OPS["job.status"] = function(args)
 end
 
 -- 0.8.3: the server's lines for the in-game "Агенты" panel (display only)
-OPS["ui.tasks"] = function(args) return require("scripts.ab_ui").set(args) end
+OPS["ui.tasks"] = function(args) return ui.set(args) end
 
 OPS["job.cancel"] = function(args)
   return jobs.view(jobs.cancel(math.floor(tonumber(args.job) or -1)))
