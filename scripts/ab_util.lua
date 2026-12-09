@@ -189,6 +189,16 @@ function M.actor(p)
   a.can_build_from_cursor = function(params) return offline_place(a, params) ~= nil end
   a.build_from_cursor = function(params) return offline_build(a, params) end
   a.set_controller = function() M.fail("PLAYER_OFFLINE", "the player is offline") end
+  -- 0.9.3: clear_cursor is LuaPlayer-only (live: "LuaEntity doesn't contain key clear_cursor" left a drill
+  -- in the offline hand); put the hand back into the main inventory as the player's clear_cursor does
+  a.clear_cursor = function()
+    local cur = ch.cursor_stack
+    if not (cur and cur.valid_for_read) then return true end
+    local inv = ch.get_main_inventory()
+    local moved = inv and inv.insert(cur) or 0
+    if moved >= cur.count then cur.clear() else cur.count = cur.count - moved end
+    return not cur.valid_for_read
+  end
   return setmetatable(a, {
     __index = function(_, k)
       if PLAYER_ONLY[k] then return p[k] end
