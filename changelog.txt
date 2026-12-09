@@ -1,4 +1,10 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.9.0
+Date: 2026-12-09
+  Features:
+    - Agents keep playing while their player is offline: an offline player's character (still in the world) walks, mines, crafts and builds through the same ops. Building spends the real item from the character's hand.
+    - state.summary lists offline players that have a character, with connected=false.
+---------------------------------------------------------------------------------------------------
 Version: 0.8.4
 Date: 2026-12-08
   Bugfixes:

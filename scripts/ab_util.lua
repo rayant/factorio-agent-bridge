@@ -78,18 +78,83 @@ function M.dir8(dx, dy)
   end
 end
 
--- Resolve the acting player: args.player (index or name) or the first connected player with a character.
+-- 0.9.0: agents play while their human is offline (owner 2026-12-09: «игра для агентов»).
+-- A disconnected player keeps a character in the world, but LuaPlayer.character is nil then; the
+-- character is reachable through get_associated_characters(). M.actor wraps it in a stand-in that
+-- reads like a LuaPlayer: player-only fields come from the player, everything else from the
+-- character (LuaControl). Building has no LuaPlayer, so it places the entity for the force and
+-- spends the real item from the character's hand: nothing is created from air.
+local PLAYER_ONLY = {index = true, name = true, connected = true, cheat_mode = true, gui = true,
+  get_alerts = true, display_scale = true, display_resolution = true, admin = true, color = true,
+  get_associated_characters = true}
+
+function M.offline_character(p)
+  if not (p and p.valid) or p.connected then return nil end
+  local ok, list = pcall(function() return p.get_associated_characters() end)
+  if ok and list then
+    for _, c in pairs(list) do if c.valid then return c end end
+  end
+  return nil
+end
+
+local function offline_place(a, params)
+  local ch = a.character
+  local cur = ch.cursor_stack
+  if not (cur and cur.valid_for_read) then return nil, "empty hand" end
+  local pr = cur.prototype.place_result
+  if not pr then return nil, cur.name .. " cannot be placed" end
+  local spec = {name = pr.name, position = params.position, direction = params.direction or defines.direction.north,
+                force = ch.force, build_check_type = defines.build_check_type.manual}
+  if not ch.surface.can_place_entity(spec) then return nil, "can_place_entity=false" end
+  return pr, cur
+end
+
+local function offline_build(a, params)
+  local pr, cur = offline_place(a, params)
+  if not pr then error("cannot build: " .. tostring(cur)) end
+  local ch = a.character
+  local e = ch.surface.create_entity{name = pr.name, position = params.position,
+    direction = params.direction or defines.direction.north, force = ch.force, quality = cur.quality,
+    player = a.player, raise_built = true}
+  if not e then error("create_entity returned nil") end
+  if cur.count <= 1 then cur.clear() else cur.count = cur.count - 1 end  -- the real item is spent
+  return e
+end
+
+function M.actor(p)
+  if not (p and p.valid) then return nil end
+  if p.connected then return p.character and p or nil end
+  local ch = M.offline_character(p)
+  if not ch then return nil end
+  local a = {offline = true, player = p, character = ch, controller_type = defines.controllers.character}
+  a.can_build_from_cursor = function(params) return offline_place(a, params) ~= nil end
+  a.build_from_cursor = function(params) return offline_build(a, params) end
+  a.set_controller = function() M.fail("PLAYER_OFFLINE", "the player is offline") end
+  return setmetatable(a, {
+    __index = function(_, k)
+      if PLAYER_ONLY[k] then return p[k] end
+      return ch[k]
+    end,
+    __newindex = function(_, k, v) ch[k] = v end,
+  })
+end
+
+-- Resolve the acting player: args.player (index or name) or the first player with a character.
+-- Returns a LuaPlayer (connected) or the offline stand-in above.
 function M.player(args)
-  local p
   if args and args.player ~= nil then
-    p = game.get_player(args.player)
+    local p = game.get_player(args.player)
     if not (p and p.valid) then M.fail("NO_PLAYER", "player not found: " .. tostring(args.player)) end
-    return p
+    return M.actor(p) or p
   end
   for _, cp in pairs(game.connected_players) do
     if cp.character then return cp end
   end
-  M.fail("NO_PLAYER", "no connected player with a character")
+  for _, op in pairs(game.players) do
+    local a = M.actor(op)
+    if a then return a end
+  end
+  M.fail("NO_PLAYER", "no player with a character")
 end
 
 function M.controller_name(v)

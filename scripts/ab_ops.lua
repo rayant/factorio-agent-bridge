@@ -71,11 +71,14 @@ OPS["state.summary"] = function(args)
   local surfaces = {}
   local players = {}
   local force
-  for _, p in pairs(game.connected_players) do
+  -- 0.9.0: offline players whose character is still in the world are listed too (connected=false)
+  for _, pl in pairs(game.players) do
+    local p = pl.connected and pl or U.actor(pl)
+    if p then
     force = force or p.force
     local ch = p.character
     local entry = {
-      index = p.index, name = p.name, controller = U.controller_name(p.controller_type),
+      index = p.index, name = p.name, connected = pl.connected, controller = U.controller_name(p.controller_type),
       surface = p.surface.name, position = U.rpos(p.position),
       health = ch and ch.health or nil,
       inventory_top = U.inv_top(p.get_main_inventory(), tonumber(args.top) or 10),
@@ -86,6 +89,7 @@ OPS["state.summary"] = function(args)
       surfaces[p.surface.name] = surfaces[p.surface.name] or {characters = {}}
       local list = surfaces[p.surface.name].characters
       list[#list + 1] = {player = p.index, position = U.rpos(ch.position), health = ch.health}
+    end
     end
   end
   force = force or game.forces["player"]

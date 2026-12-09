@@ -49,7 +49,7 @@ local function finish(job, state, reason)
   end
   st.push_event("job." .. state, {job = job.id, kind = job.kind, reason = reason, progress = job.progress,
                                   parent = job.parent, summary_ru = job.summary_ru})
-  if MOVING_KINDS[job.kind] then stop_character(game.get_player(job.player_index)) end
+  if MOVING_KINDS[job.kind] then stop_character(U.actor(game.get_player(job.player_index))) end
 end
 M.finish = finish
 
@@ -220,7 +220,7 @@ function M.on_path_finished(event)
   local path = event.path
   if not path or #path == 0 then
     if not job.nopad then
-      local p = game.get_player(job.player_index)
+      local p = U.actor(game.get_player(job.player_index))
       if p and p.valid and p.character then
         job.nopad = true
         job.progress.path = "retry_unpadded"
@@ -375,8 +375,8 @@ function M.on_tick(tick)
   for _, id in ipairs(ids) do
     local job = s.jobs[id]
     if job and ACTIVE[job.state] then
-      local p = game.get_player(job.player_index)
-      if not (p and p.valid and p.connected and p.character) then
+      local p = U.actor(game.get_player(job.player_index))  -- 0.9.0: offline players' characters too
+      if not (p and p.valid and p.character) then
         finish(job, "failed", "NO_CHARACTER")
       else
         -- One job's Lua error must end that job (not repeat every tick until a macro timeout,

@@ -1,7 +1,7 @@
 -- Persistent mod state (lives in `storage.ab`) and the event ring buffer.
 local M = {}
 
-M.VERSION = "0.8.4"
+M.VERSION = "0.9.0"
 M.RING_CAP = 512        -- events kept in the ring buffer
 M.FINISHED_JOBS_KEEP = 64
 
