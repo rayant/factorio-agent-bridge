@@ -97,12 +97,30 @@ local function offline_map()
   return storage.ab_offline_chars
 end
 
+-- 0.9.2: Factorio logs a leaving player's character off with him (it leaves the world until he is back;
+-- live 2026-12-09: none found within 320 tiles). Just before he leaves, switch him to the spectator
+-- controller: the character stays standing in the world, unattached, and agents drive it. Spectator,
+-- not ghost: a ghost in multiplayer respawns and would get a second character.
 function M.remember_leaving(p)
-  if p and p.valid and p.character and p.character.valid then offline_map()[p.index] = p.character end
+  if not (p and p.valid and p.character and p.character.valid) then return end
+  local ch = p.character
+  offline_map()[p.index] = ch
+  pcall(function() p.set_controller{type = defines.controllers.spectator} end)
 end
 
+-- Back in the game: put the player into his character again (wherever the agents walked it).
 function M.forget_leaving(p)
-  if p and p.valid then offline_map()[p.index] = nil end
+  if not (p and p.valid) then return end
+  local map = offline_map()
+  local ch = map[p.index]
+  map[p.index] = nil
+  if p.controller_type ~= defines.controllers.spectator then return end
+  if ch and ch.valid and not ch.player then
+    pcall(function() p.set_controller{type = defines.controllers.character, character = ch} end)
+  else  -- the character died while he was away: respawn as the game does after a death
+    pcall(function() p.set_controller{type = defines.controllers.ghost} end)
+    pcall(function() p.ticks_to_respawn = 300 end)
+  end
 end
 
 local function known(c)

@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.9.2
+Date: 2026-12-09
+  Features:
+    - A leaving player's character stays in the world (the player is switched to spectator just before leaving), so agents keep playing it; on return the player gets the same character back, or respawns if it died.
+---------------------------------------------------------------------------------------------------
 Version: 0.9.1
 Date: 2026-12-09
   Bugfixes:
