@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.9.1
+Date: 2026-12-09
+  Bugfixes:
+    - Offline players' characters are found: the mod remembers the character when a player leaves (Factorio exposes no link to it); a character left before this version is matched when it is the only unclaimed one.
+---------------------------------------------------------------------------------------------------
 Version: 0.9.0
 Date: 2026-12-09
   Features:

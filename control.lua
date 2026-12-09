@@ -10,6 +10,7 @@ local OPS = require("scripts.ab_ops")
 local watch = require("scripts.ab_watch")
 local ac = require("scripts.ab_anticheat")
 local ui = require("scripts.ab_ui")
+local U = require("scripts.ab_util")
 
 local function reply(cmd, out)
   local json = helpers.table_to_json(out)
@@ -126,6 +127,13 @@ local function guarded(fn)
   end
 end
 
+-- 0.9.1: remember a leaving player's character so agents can keep playing it (see ab_util.offline_character)
+script.on_event(defines.events.on_pre_player_left_game, function(event)
+  pcall(U.remember_leaving, game.get_player(event.player_index))
+end)
+script.on_event(defines.events.on_player_joined_game, function(event)
+  pcall(U.forget_leaving, game.get_player(event.player_index))
+end)
 script.on_event(defines.events.on_console_command, guarded(ac.on_console_command))
 script.on_event(defines.events.on_player_toggled_map_editor, guarded(ac.on_player_state_event))
 script.on_event(defines.events.on_player_controller_changed, guarded(ac.on_player_state_event))

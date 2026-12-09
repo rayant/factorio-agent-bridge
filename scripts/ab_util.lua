@@ -88,13 +88,54 @@ local PLAYER_ONLY = {index = true, name = true, connected = true, cheat_mode = t
   get_alerts = true, display_scale = true, display_resolution = true, admin = true, color = true,
   get_associated_characters = true}
 
+-- 0.9.1: Factorio keeps a disconnected player's character in the world but exposes no link to it
+-- (LuaPlayer.character is nil, get_associated_characters() is empty — live 2026-12-09). The mod
+-- remembers it when the player leaves (M.remember_leaving); a character left before 0.9.1 is matched
+-- when exactly one offline player and exactly one unclaimed character exist.
+local function offline_map()
+  storage.ab_offline_chars = storage.ab_offline_chars or {}
+  return storage.ab_offline_chars
+end
+
+function M.remember_leaving(p)
+  if p and p.valid and p.character and p.character.valid then offline_map()[p.index] = p.character end
+end
+
+function M.forget_leaving(p)
+  if p and p.valid then offline_map()[p.index] = nil end
+end
+
+local function known(c)
+  for _, v in pairs(offline_map()) do if v == c then return true end end
+  return false
+end
+
 function M.offline_character(p)
   if not (p and p.valid) or p.connected then return nil end
+  local map = offline_map()
+  local c = map[p.index]
+  if c and c.valid and not c.player then return c end
+  map[p.index] = nil
   local ok, list = pcall(function() return p.get_associated_characters() end)
   if ok and list then
-    for _, c in pairs(list) do if c.valid then return c end end
+    for _, ac in pairs(list) do if ac.valid then return ac end end
   end
-  return nil
+  local unmapped = 0
+  for _, op in pairs(game.players) do
+    if not op.connected and not (map[op.index] and map[op.index].valid) then unmapped = unmapped + 1 end
+  end
+  if unmapped ~= 1 then return nil end
+  local free
+  for _, surf in pairs(game.surfaces) do
+    for _, ch in pairs(surf.find_entities_filtered{type = "character"}) do
+      if ch.valid and not ch.player and not known(ch) then
+        if free then return nil end  -- more than one: not ours to guess
+        free = ch
+      end
+    end
+  end
+  if free then map[p.index] = free end
+  return free
 end
 
 local function offline_place(a, params)
